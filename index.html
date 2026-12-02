@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>แบบสอบถาม AHP | ดัชนีบริการทางระบบนิเวศแบบบูรณาการ (ESI)</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -28,12 +28,32 @@
     body {
       font-family: 'Sarabun', sans-serif;
       scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
     }
     h1, h2, h3, h4, .font-display {
       font-family: 'Prompt', sans-serif;
     }
 
-    /* Animation สำหรับ Step 2 เมื่อปรากฏขึ้น */
+    /* Touch ergonomics */
+    button, [role="button"], input, label {
+      touch-action: manipulation;
+    }
+
+    /* Hide scrollbar for horizontal mobile stepper */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Safe area padding for iOS bottom bar */
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    /* Smooth reveal animation */
     @keyframes fadeSlideUp {
       from {
         opacity: 0;
@@ -45,10 +65,10 @@
       }
     }
     .animate-fade-up {
-      animation: fadeSlideUp 0.25s ease-out forwards;
+      animation: fadeSlideUp 0.22s ease-out forwards;
     }
 
-    /* จัดหน้าสำหรับการพิมพ์ / บันทึกเป็น PDF */
+    /* Print / Save as PDF styling */
     @media print {
       .no-print {
         display: none !important;
@@ -56,6 +76,9 @@
       body {
         background: #ffffff !important;
         color: #0f172a !important;
+      }
+      main {
+        padding-bottom: 0 !important;
       }
       .print-break-avoid {
         break-inside: avoid;
@@ -70,39 +93,40 @@
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900 min-h-screen flex flex-col">
 
   <!-- ===================================================================== -->
-  <!-- STICKY TOP HEADER (แสดงในหน้า Survey และ Results)                      -->
+  <!-- STICKY TOP HEADER                                                     -->
   <!-- ===================================================================== -->
   <header id="topHeader" class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
       <!-- Brand -->
-      <button type="button" onclick="switchView('welcome')" class="flex items-center gap-2.5 text-left group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-display font-bold shadow-sm group-hover:scale-105 transition">
+      <button type="button" onclick="switchView('welcome')" class="flex items-center gap-2.5 text-left group select-none active:scale-[0.98] transition">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-display font-bold text-sm shadow-sm shrink-0">
           ESI
         </div>
-        <div>
-          <div class="text-sm font-display font-bold text-slate-800 leading-tight">AHP ประเมินดัชนี ESI</div>
-          <div id="headerSubText" class="text-xs text-slate-500">7 ปัจจัย • 21 คู่เปรียบเทียบ</div>
+        <div class="min-w-0">
+          <div class="text-sm font-display font-bold text-slate-800 leading-tight truncate">AHP ประเมินดัชนี ESI</div>
+          <div class="text-[11px] sm:text-xs text-slate-500 truncate">7 ปัจจัย • 21 คู่เปรียบเทียบ</div>
         </div>
       </button>
 
       <!-- Right Controls -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Progress Pill (แสดงเมื่ออยู่หน้า Survey/Results) -->
-        <div id="headerProgressWrap" class="hidden items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Progress Pill -->
+        <div id="headerProgressWrap" class="hidden items-center gap-2 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
           <span id="headerProgressText" class="text-xs font-display font-semibold text-slate-700">0/21</span>
-          <div class="w-16 sm:w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div class="w-12 sm:w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
             <div id="headerProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
 
         <!-- Real-time CR Badge -->
-        <div id="headerCrBadge" class="hidden px-3 py-1.5 rounded-xl text-xs font-display font-semibold border items-center gap-1.5">
+        <button id="headerCrBadge" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-display font-semibold border items-center gap-1.5 select-none active:scale-95 transition">
           <!-- Populated by JS -->
-        </div>
+        </button>
 
-        <!-- Demo Button (ซ่อนเป็นค่าเริ่มต้น จะแสดงเฉพาะเมื่อเปิดด้วย ?demo=1) -->
-        <button id="btnDemoMode" type="button" onclick="loadDemoData()" title="สุ่มตัวอย่างข้อมูลเพื่อทดสอบระบบ" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-display font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-          ⚡ Demo
+        <!-- Hidden Demo Button (shown only when ?demo=1) -->
+        <button id="btnDemoMode" type="button" onclick="loadDemoData()" title="สุ่มตัวอย่างข้อมูลเพื่อทดสอบระบบ" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-display font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 items-center gap-1 select-none active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Demo</span>
         </button>
       </div>
     </div>
@@ -111,51 +135,57 @@
   <!-- ===================================================================== -->
   <!-- MAIN CONTENT CONTAINER                                                -->
   <!-- ===================================================================== -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pt-4 sm:pt-7 pb-28 md:pb-10">
 
     <!-- =================================================================== -->
     <!-- VIEW 1: WELCOME & EXPERT INFO                                       -->
     <!-- =================================================================== -->
-    <section id="viewWelcome" class="space-y-6 animate-fade-up">
+    <section id="viewWelcome" class="space-y-5 sm:space-y-6 animate-fade-up">
       <!-- Hero Banner -->
-      <div class="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
-        <div class="space-y-4">
+      <div class="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white rounded-3xl p-5 sm:p-8 shadow-lg">
+        <div class="space-y-3.5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-emerald-50 text-xs font-display font-medium border border-white/20">
             <span>Analytic Hierarchy Process (AHP)</span>
             <span>•</span>
-            <span>ระบบเปรียบเทียบ 2 ขั้นตอน</span>
+            <span>เปรียบเทียบ 2 ขั้นตอน</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-display font-bold leading-snug">
+          <h1 class="text-xl sm:text-3xl font-display font-bold leading-snug">
             แบบสอบถามกำหนดค่าน้ำหนักตัวชี้วัด<br class="hidden sm:block" />
             ดัชนีบริการทางระบบนิเวศแบบบูรณาการ (ESI)
           </h1>
-          <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 text-sm sm:text-base text-emerald-50 leading-relaxed">
-            <span class="font-display font-semibold text-white">🎯 เป้าหมายการประเมิน (Goal):</span>
-            ปัจจัยใดมีความสำคัญต่อการสะท้อน
-            <strong class="text-white underline decoration-emerald-300 underline-offset-4">"สถานภาพและการฟื้นตัวของบริการทางระบบนิเวศ (ESI)"</strong>
-            ในพื้นที่เป้าหมายมากกว่ากัน?
+          <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5 sm:p-4 text-sm sm:text-base text-emerald-50 leading-relaxed flex items-start gap-2.5">
+            <svg class="w-5 h-5 text-emerald-200 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            </svg>
+            <div>
+              <span class="font-display font-semibold text-white">เป้าหมายการประเมิน (Goal):</span>
+              ปัจจัยใดมีความสำคัญต่อการสะท้อน
+              <strong class="text-white underline decoration-emerald-300 underline-offset-4">"สถานภาพและการฟื้นตัวของบริการทางระบบนิเวศ (ESI)"</strong>
+              ในพื้นที่เป้าหมายมากกว่ากัน?
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Expert Information Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div class="flex items-center gap-2.5">
             <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-display font-semibold text-sm">1</span>
-            <h2 class="text-lg font-display font-semibold text-slate-800">ข้อมูลผู้เชี่ยวชาญ</h2>
+            <h2 class="text-base sm:text-lg font-display font-semibold text-slate-800">ข้อมูลผู้เชี่ยวชาญ</h2>
           </div>
-          <span class="text-xs text-slate-400">ระบบบันทึกอัตโนมัติ (Auto-save)</span>
+          <span class="text-[11px] sm:text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-display font-medium">บันทึกอัตโนมัติ</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           <div>
             <label for="expertName" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ชื่อ-นามสกุล</label>
-            <input id="expertName" type="text" oninput="saveToStorage()" placeholder="เช่น ดร.สมชาย ใจดี" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            <!-- text-base (16px) prevents iOS Safari auto-zoom -->
+            <input id="expertName" type="text" oninput="saveToStorage()" placeholder="เช่น ดร.สมชาย ใจดี" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-base sm:text-sm transition" />
           </div>
           <div>
             <label for="expertOrg" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ตำแหน่ง / หน่วยงาน</label>
-            <input id="expertOrg" type="text" oninput="saveToStorage()" placeholder="เช่น นักวิชาการป่าไม้ชำนาญการ / กรมป่าไม้" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition" />
+            <input id="expertOrg" type="text" oninput="saveToStorage()" placeholder="เช่น นักวิชาการป่าไม้ชำนาญการ / กรมป่าไม้" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-base sm:text-sm transition" />
           </div>
         </div>
 
@@ -165,31 +195,31 @@
             <!-- Populated by JS -->
           </div>
           <div id="otherExpertiseWrap" class="hidden mt-3">
-            <input id="otherExpertiseInput" type="text" oninput="saveToStorage()" placeholder="ระบุความเชี่ยวชาญอื่นๆ..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+            <input id="otherExpertiseInput" type="text" oninput="saveToStorage()" placeholder="ระบุความเชี่ยวชาญอื่นๆ..." class="w-full sm:w-80 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-base sm:text-sm" />
           </div>
         </div>
       </div>
 
       <!-- 7 Factors Quick Preview -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
           <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-display font-bold text-sm">7</span>
           <div>
             <h2 class="text-base sm:text-lg font-display font-semibold text-slate-800">ทำความรู้จัก 7 ปัจจัยที่จะนำมาเปรียบเทียบ</h2>
-            <p class="text-xs text-slate-500">คำนิยามเหล่านี้จะแสดงอยู่ในการ์ดทุกข้อระหว่างทำแบบสอบถาม ไม่ต้องจำครับ</p>
+            <p class="text-xs text-slate-500">คำนิยามจะแสดงอยู่ในการ์ดทุกข้อระหว่างประเมิน ไม่ต้องจำครับ</p>
           </div>
         </div>
-        <div id="welcomeFactorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div id="welcomeFactorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           <!-- Populated by JS -->
         </div>
       </div>
 
       <!-- Start CTA -->
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-        <button type="button" onclick="startSurvey()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+      <div class="flex justify-center pt-1">
+        <button type="button" onclick="startSurvey()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 select-none">
           <span id="startCtaText">เริ่มประเมิน (21 คู่)</span>
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
         </button>
       </div>
@@ -198,41 +228,44 @@
     <!-- =================================================================== -->
     <!-- VIEW 2: SURVEY (FOCUS WIZARD MODE + LIST MODE)                      -->
     <!-- =================================================================== -->
-    <section id="viewSurvey" class="hidden space-y-5">
-      <!-- Mode Switcher & Stepper Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <section id="viewSurvey" class="hidden space-y-3.5 sm:space-y-4">
+      <!-- Mode Switcher & Compact Stepper Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <!-- View Mode Toggle -->
           <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button id="btnModeFocus" type="button" onclick="setSurveyMode('focus')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold transition">
-              🎯 ทำทีละข้อ (Focus)
+            <button id="btnModeFocus" type="button" onclick="setSurveyMode('focus')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold transition flex items-center gap-1.5 select-none">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 12h6"/></svg>
+              <span>ทำทีละข้อ</span>
             </button>
-            <button id="btnModeList" type="button" onclick="setSurveyMode('list')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold transition">
-              📋 ดูทั้งหมด (21 ข้อ)
+            <button id="btnModeList" type="button" onclick="setSurveyMode('list')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold transition flex items-center gap-1.5 select-none">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+              <span>ดูทั้งหมด (21)</span>
             </button>
           </div>
 
           <!-- Quick Actions -->
-          <div class="flex items-center gap-2">
-            <button id="btnGoResults" type="button" onclick="switchView('results')" class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
-              📊 ดูผลลัพธ์ AHP
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btnGoResults" type="button" onclick="switchView('results')" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-semibold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm transition items-center gap-1.5 select-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              <span>ดูผลลัพธ์</span>
             </button>
-            <button type="button" onclick="openResetModal()" class="px-3 py-2 rounded-xl text-xs font-display font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+            <button type="button" onclick="openResetModal()" class="px-3 py-2 rounded-xl text-xs font-display font-medium bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 transition select-none">
               ล้างคำตอบ
             </button>
           </div>
         </div>
 
-        <!-- 1-21 Stepper Dots (เรียงแถวเดียว 21 ช่องบนจอคอมพิวเตอร์ด้วย arbitrary grid) -->
-        <div class="pt-1">
+        <!-- 1-21 Stepper: Horizontally scrollable single-row pill bar on Mobile, 21-col grid on Desktop -->
+        <div>
           <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-            <span>คลิกตัวเลขเพื่อข้ามไปยังคู่ที่ต้องการ</span>
-            <div class="flex items-center gap-3">
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>ตอบแล้ว</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>ควรทบทวน (CR)</span>
+            <span>แตะตัวเลขเพื่อข้ามข้อ</span>
+            <div class="flex items-center gap-2.5">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>ตอบแล้ว</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>ควรทบทวน</span>
             </div>
           </div>
-          <div id="stepperDots" class="grid grid-cols-7 sm:grid-cols-11 md:grid-cols-[repeat(21,minmax(0,1fr))] gap-1.5">
+          <div id="stepperDots" class="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar md:grid md:grid-cols-[repeat(21,minmax(0,1fr))] md:overflow-visible md:pb-0">
             <!-- Populated by JS -->
           </div>
         </div>
@@ -244,7 +277,7 @@
       </div>
 
       <!-- LIST MODE CONTAINER -->
-      <div id="listModeContainer" class="hidden space-y-3">
+      <div id="listModeContainer" class="hidden space-y-2.5">
         <!-- Populated dynamically by renderListMode() -->
       </div>
     </section>
@@ -252,66 +285,71 @@
     <!-- =================================================================== -->
     <!-- VIEW 3: RESULTS DASHBOARD & SMART CR FIXER                          -->
     <!-- =================================================================== -->
-    <section id="viewResults" class="hidden space-y-6 animate-fade-up">
+    <section id="viewResults" class="hidden space-y-5 sm:space-y-6 animate-fade-up">
       <!-- Top Action Bar -->
-      <div class="no-print flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onclick="switchView('survey')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-display font-medium transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <button type="button" onclick="switchView('survey')" class="inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 text-slate-700 text-sm font-display font-medium transition select-none">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          กลับไปแก้ไขคำตอบ
+          <span>กลับไปแก้ไขคำตอบ</span>
         </button>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-medium text-sm shadow-sm transition">
-            <span>⬇️ ดาวน์โหลด CSV (ส่งผล)</span>
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+          <button type="button" onclick="exportCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-sm transition select-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>ดาวน์โหลด CSV (ส่งผล)</span>
           </button>
-          <button type="button" onclick="copySummary()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-display font-medium text-sm shadow-sm transition">
-            <span>📋 คัดลอกสรุปผล</span>
-          </button>
-          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-display font-medium text-sm shadow-sm transition">
-            <span>🖨️ พิมพ์ / PDF</span>
-          </button>
+          <div class="grid grid-cols-2 sm:flex gap-2">
+            <button type="button" onclick="copySummary()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-display font-medium text-sm shadow-sm transition select-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              <span>คัดลอกสรุป</span>
+            </button>
+            <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-300 font-display font-medium text-sm shadow-sm transition select-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+              <span>พิมพ์ / PDF</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Print Header (Only visible when printing) -->
+      <!-- Print Header -->
       <div class="hidden print:block border-b-2 border-emerald-700 pb-4 mb-4">
         <h1 class="text-xl font-display font-bold text-slate-900">รายงานผลการประเมินค่าน้ำหนัก AHP — ดัชนีบริการทางระบบนิเวศแบบบูรณาการ (ESI)</h1>
         <p id="printExpertMeta" class="text-sm text-slate-600 mt-1"></p>
       </div>
 
       <!-- CR Status Banner -->
-      <div id="crStatusBanner" class="rounded-3xl p-5 sm:p-6 border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid">
+      <div id="crStatusBanner" class="rounded-3xl p-4 sm:p-6 border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid">
         <div class="space-y-1.5">
-          <div id="crStatusTitle" class="font-display font-bold text-lg sm:text-xl"></div>
-          <p id="crStatusDesc" class="text-sm sm:text-base"></p>
+          <div id="crStatusTitle" class="font-display font-bold text-base sm:text-xl flex items-center gap-2"></div>
+          <p id="crStatusDesc" class="text-xs sm:text-sm leading-relaxed"></p>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div class="bg-white/80 rounded-2xl px-3.5 py-2.5 border border-black/5 text-center">
-            <div class="text-[11px] text-slate-500 font-display">Lambda Max</div>
-            <div id="metricLambda" class="font-display font-bold text-slate-800 text-sm">0.000</div>
+        <div class="grid grid-cols-3 gap-2 shrink-0">
+          <div class="bg-white/85 rounded-2xl px-2.5 sm:px-3.5 py-2 border border-black/5 text-center">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-display">Lambda Max</div>
+            <div id="metricLambda" class="font-display font-bold text-slate-800 text-xs sm:text-sm">0.000</div>
           </div>
-          <div class="bg-white/80 rounded-2xl px-3.5 py-2.5 border border-black/5 text-center">
-            <div class="text-[11px] text-slate-500 font-display">CI (RI=1.32)</div>
-            <div id="metricCI" class="font-display font-bold text-slate-800 text-sm">0.000</div>
+          <div class="bg-white/85 rounded-2xl px-2.5 sm:px-3.5 py-2 border border-black/5 text-center">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-display">CI (RI=1.32)</div>
+            <div id="metricCI" class="font-display font-bold text-slate-800 text-xs sm:text-sm">0.000</div>
           </div>
-          <div class="bg-white rounded-2xl px-4 py-2.5 border border-black/10 text-center shadow-sm">
-            <div class="text-[11px] text-slate-500 font-display">ค่า CR</div>
-            <div id="metricCR" class="font-display font-bold text-xl">0.000</div>
+          <div class="bg-white rounded-2xl px-3 sm:px-4 py-2 border border-black/10 text-center shadow-sm">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-display">ค่า CR</div>
+            <div id="metricCR" class="font-display font-bold text-base sm:text-xl">0.000</div>
           </div>
         </div>
       </div>
 
       <!-- Smart CR Fixer (Shows only when CR > 0.10) -->
-      <div id="smartFixerBox" class="hidden bg-rose-50 border border-rose-200 rounded-3xl p-5 sm:p-6 space-y-4 print-break-avoid">
+      <div id="smartFixerBox" class="hidden bg-rose-50 border border-rose-200 rounded-3xl p-4 sm:p-6 space-y-3.5 print-break-avoid">
         <div class="flex items-start gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-xl">
-            🔧
+          <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
           </div>
           <div>
             <h3 class="font-display font-bold text-rose-900 text-base sm:text-lg">ตัวช่วยแก้ค่า CR อัตโนมัติ (Smart Fixer)</h3>
-            <p class="text-xs sm:text-sm text-rose-700">ระบบตรวจพบ 3 คู่ที่มีความขัดแย้งกับภาพรวมมากที่สุด กดปุ่ม <strong>"แก้ไขข้อนี้ทันที"</strong> เพื่อปรับคะแนนให้ค่า CR ลดลงต่ำกว่า 0.10</p>
+            <p class="text-xs sm:text-sm text-rose-700">ระบบตรวจพบ 3 คู่ที่มีความขัดแย้งกับภาพรวมมากที่สุด แตะปุ่ม <strong>"แก้ไขข้อนี้"</strong> เพื่อปรับคะแนนให้ค่า CR ≤ 0.10</p>
           </div>
         </div>
         <div id="smartFixerList" class="space-y-2.5">
@@ -320,30 +358,28 @@
       </div>
 
       <!-- Weights Horizontal Bar Chart -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 print-break-avoid">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 class="font-display font-bold text-slate-800 text-base sm:text-lg">ค่าน้ำหนักความสำคัญ (Weights) เรียงจากมากไปน้อย</h3>
-            <p class="text-xs text-slate-500">คำนวณด้วยวิธี Principal Eigenvector (ผลรวมเท่ากับ 100% หรือ 1.0000)</p>
-          </div>
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4 print-break-avoid">
+        <div class="border-b border-slate-100 pb-3">
+          <h3 class="font-display font-bold text-slate-800 text-base sm:text-lg">ค่าน้ำหนักความสำคัญ (Weights) เรียงจากมากไปน้อย</h3>
+          <p class="text-xs text-slate-500">คำนวณด้วยวิธี Principal Eigenvector (ผลรวมเท่ากับ 100% หรือ 1.0000)</p>
         </div>
-        <div id="weightsChart" class="space-y-3">
+        <div id="weightsChart" class="space-y-2.5">
           <!-- Populated by JS -->
         </div>
       </div>
 
       <!-- Collapsible 7x7 Pairwise Matrix -->
       <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden print-break-avoid">
-        <button type="button" onclick="toggleMatrix()" class="w-full px-5 py-4 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition">
+        <button type="button" onclick="toggleMatrix()" class="w-full px-4 sm:px-5 py-4 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition select-none">
           <div>
             <span class="font-display font-semibold text-sm sm:text-base text-slate-800">ตาราง Pairwise Comparison Matrix (7 × 7)</span>
-            <p class="text-xs text-slate-500">คลิกเพื่อเปิดดูรายละเอียดเมทริกซ์สำหรับตรวจสอบความถูกต้อง</p>
+            <p class="text-xs text-slate-500">แตะเพื่อเปิดดูรายละเอียดเมทริกซ์สำหรับตรวจสอบความถูกต้อง</p>
           </div>
-          <svg id="matrixChevron" class="w-5 h-5 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          <svg id="matrixChevron" class="w-5 h-5 text-slate-500 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
-        <div id="matrixWrapper" class="hidden p-5 overflow-x-auto bg-white border-t border-slate-100">
+        <div id="matrixWrapper" class="hidden p-4 sm:p-5 overflow-x-auto bg-white border-t border-slate-100">
           <table id="matrixTable" class="w-full text-xs text-center border-collapse">
             <!-- Populated by JS -->
           </table>
@@ -352,9 +388,41 @@
     </section>
   </main>
 
-  <footer class="no-print text-center text-xs text-slate-400 py-6">
+  <footer class="no-print text-center text-xs text-slate-400 py-5 hidden md:block">
     เครื่องมือประเมินค่าน้ำหนัก AHP สำหรับการพัฒนาดัชนีบริการทางระบบนิเวศแบบบูรณาการ (Integrated Ecosystem Services Index: ESI)
   </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE STICKY BOTTOM NAVIGATION BAR (Visible only in Survey on < md)  -->
+  <!-- ===================================================================== -->
+  <nav id="mobileBottomBar" class="no-print hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] px-3 pt-2.5 safe-bottom">
+    <!-- Pop-up 1-21 Quick Jump Grid (toggled by tapping center counter) -->
+    <div id="mobileJumpDrawer" class="hidden mb-3 p-3 bg-slate-50 rounded-2xl border border-slate-200 animate-fade-up">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-display font-semibold text-slate-700">ข้ามไปยังคู่ที่ต้องการ (1–21)</span>
+        <button type="button" onclick="toggleMobileJumpDrawer(false)" class="text-xs font-display text-slate-500 px-2 py-0.5 rounded-lg bg-slate-200">ปิด</button>
+      </div>
+      <div id="mobileJumpGrid" class="grid grid-cols-7 gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 max-w-lg mx-auto">
+      <button id="mobPrevBtn" type="button" onclick="prevPair()" class="flex-1 py-3 px-3 rounded-xl border border-slate-300 bg-white active:scale-95 disabled:opacity-40 text-slate-700 font-display font-semibold text-sm flex items-center justify-center gap-1 select-none transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <span>ก่อนหน้า</span>
+      </button>
+
+      <button id="mobCenterBtn" type="button" onclick="toggleMobileJumpDrawer()" class="px-3.5 py-3 rounded-xl bg-slate-100 active:scale-95 border border-slate-200 text-slate-800 font-display font-bold text-xs whitespace-nowrap select-none transition">
+        คู่ที่ 1 / 21
+      </button>
+
+      <button id="mobNextBtn" type="button" onclick="handleMobileNext()" class="flex-1 py-3 px-3 rounded-xl bg-slate-800 active:scale-95 disabled:opacity-40 text-white font-display font-semibold text-sm flex items-center justify-center gap-1 select-none transition">
+        <span>ถัดไป</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </nav>
 
   <!-- Custom Reset Confirmation Modal (No native confirm/alert) -->
   <div id="resetModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -362,10 +430,10 @@
       <h3 class="font-display font-bold text-lg text-slate-800">ยืนยันการล้างคำตอบทั้งหมด?</h3>
       <p class="text-sm text-slate-600">คะแนนการเปรียบเทียบทั้ง 21 คู่ และข้อมูลที่บันทึกอัตโนมัติจะถูกล้างทั้งหมด ท่านต้องการดำเนินการต่อหรือไม่</p>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-display font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-display font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition select-none">
           ยกเลิก
         </button>
-        <button type="button" onclick="confirmResetAll()" class="px-4 py-2 rounded-xl text-sm font-display font-medium bg-rose-600 hover:bg-rose-700 text-white transition">
+        <button type="button" onclick="confirmResetAll()" class="px-4 py-2.5 rounded-xl text-sm font-display font-semibold bg-rose-600 hover:bg-rose-700 text-white transition select-none">
           ล้างคำตอบทั้งหมด
         </button>
       </div>
@@ -373,21 +441,132 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-display flex items-center gap-2">
-    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+  <div id="toast" class="no-print fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-50 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-display flex items-center justify-center md:justify-start gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
     <span id="toastMessage">สำเร็จ</span>
   </div>
 
   <script>
     // =========================================================================
-    // 1. DATA & CONSTANTS
+    // 1. BESPOKE MULTI-TONE ILLUSTRATED SVG EMBLEMS (viewBox="0 0 48 48")
     // =========================================================================
-    const STORAGE_KEY = 'ahp_esi_v1_autosave';
+    const FACTOR_ICONS = {
+      // 1. พื้นที่ป่าไม้: 3 overlapping stylized trees on a curved hill with sunlight highlight
+      forest: {
+        bg: 'bg-emerald-50 border-emerald-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="36" cy="12" r="5" fill="#FDE68A" opacity="0.85"/>
+          <path d="M4 39C11 33 21 31 30 33C36 34.3 41 36.2 44 39V42H4V39Z" fill="#A7F3D0"/>
+          <path d="M12 34L17.5 18L23 34H12Z" fill="#0D9488"/>
+          <rect x="16.5" y="33" width="2" height="4" rx="1" fill="#78350F"/>
+          <path d="M26 35L32.5 19L39 35H26Z" fill="#10B981"/>
+          <rect x="31.5" y="34" width="2" height="4" rx="1" fill="#78350F"/>
+          <path d="M16 35L24 11L32 35H16Z" fill="#047857"/>
+          <path d="M24 11L28.5 24.5L24 23L19.5 24.5L24 11Z" fill="#34D399" opacity="0.45"/>
+          <rect x="22.7" y="34" width="2.6" height="5.5" rx="1.2" fill="#78350F"/>
+          <path d="M6 40C14 36 27 35 42 40" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      },
+      // 2. มวลชีวภาพ: Wooden tree trunk/log cross-section with wood rings & sprouting green leaf
+      biomass: {
+        bg: 'bg-teal-50 border-teal-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 24H36V35C36 38.3 30.6 41 24 41C17.4 41 12 38.3 12 35V24Z" fill="#92400E"/>
+          <path d="M16 28V36M21 30V38M29 29V37M33 27V35" stroke="#78350F" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="24" cy="24" rx="12" ry="5.5" fill="#FDE68A" stroke="#78350F" stroke-width="2"/>
+          <ellipse cx="24" cy="24" rx="8" ry="3.3" stroke="#D97706" stroke-width="1.3"/>
+          <ellipse cx="24" cy="24" rx="4" ry="1.6" stroke="#B45309" stroke-width="1.2"/>
+          <path d="M24 23V12" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M24 16C18.5 16 14.5 12.8 14.5 8.5C19.2 8.5 23.2 11.2 24 16Z" fill="#22C55E"/>
+          <path d="M24 14C29.5 14 34 10.5 34 6C29 6 24.8 9 24 14Z" fill="#10B981"/>
+          <path d="M24 14L31 8.5" stroke="#ECFDF5" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>`,
+      },
+      // 3. จุดความร้อน: Satellite target pulse rings with vivid layered orange-yellow flame
+      hotspot: {
+        bg: 'bg-orange-50 border-orange-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="24" cy="25" r="17" stroke="#FCA5A5" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle cx="24" cy="25" r="12.5" stroke="#F97316" stroke-width="1.8" opacity="0.6"/>
+          <path d="M24 5V10M24 40V44M5 25H10M38 25H43" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
+          <path d="M24 10C26.5 14.5 32.5 18 32.5 25C32.5 29.7 28.7 33.5 24 33.5C19.3 33.5 15.5 29.7 15.5 25C15.5 21.8 17 19.2 19 17.2C19.2 19.4 20.4 20.8 21.8 21.4C21.2 17.8 22 13.8 24 10Z" fill="#EA580C"/>
+          <path d="M24 17.5C25.8 20.2 28.8 22.3 28.8 26C28.8 28.8 26.7 31 24 31C21.3 31 19.2 28.8 19.2 26C19.2 23.6 21.2 20.8 24 17.5Z" fill="#FBBF24"/>
+          <circle cx="24" cy="27.2" r="2.2" fill="#FEF08A"/>
+        </svg>`,
+      },
+      // 4. ร่องรอยพื้นที่เผาไหม้: Irregular dark charcoal/ash polygon with ember cracks & smoke wisps
+      burnscar: {
+        bg: 'bg-rose-50 border-rose-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 14C15 11.5 17 9.5 16.5 7M24 12C23 9.5 25.5 8 25 5.5M32 15C31.5 12.5 33.5 11 33 8.5" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+          <path d="M10 24L16 17L27 15L37 20L40 30L33 38L19 40L9 34L10 24Z" fill="#334155" stroke="#EA580C" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M14 25L20 20L30 19L35 26L30 34L19 35L14 25Z" fill="#1E293B"/>
+          <path d="M17 26L23 28L28 23M23 28L25 34M31 28L36 30" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="23" cy="28" r="1.6" fill="#FDE047"/>
+          <circle cx="31" cy="28" r="1.3" fill="#FB923C"/>
+        </svg>`,
+      },
+      // 5. ความอุดมสมบูรณ์พืชพรรณ (NDVI): Vibrant layered lime-to-emerald leaves with veins & vigor sparkles
+      ndvi: {
+        bg: 'bg-lime-50 border-lime-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 38C10 22 20 11 37 10C37 26 27 38 10 38Z" fill="#16A34A"/>
+          <path d="M12 36C12 24 20 15 33 14C33 26 25 36 12 36Z" fill="#4ADE80" opacity="0.65"/>
+          <path d="M9 39L31 17" stroke="#065F46" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M17 31L16 24M23 25L22 19M21 27L28 26M15 33L22 32" stroke="#065F46" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M13 13L14.5 9.5L16 13L19.5 14.5L16 16L14.5 19.5L13 16L9.5 14.5L13 13Z" fill="#84CC16"/>
+          <circle cx="37" cy="33" r="2.2" fill="#A3E635"/>
+        </svg>`,
+      },
+      // 6. ความชื้นในดิน (SMI): Layered brown soil strata with glossy cyan-blue droplet & moisture waves
+      smi: {
+        bg: 'bg-sky-50 border-sky-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="7" y="25" width="34" height="6" rx="2" fill="#B45309"/>
+          <rect x="7" y="31" width="34" height="6" rx="2" fill="#92400E"/>
+          <rect x="7" y="37" width="34" height="5" rx="2" fill="#78350F"/>
+          <path d="M11 28C14 26.5 17 29.5 20 28C23 26.5 26 29.5 29 28C32 26.5 35 29.5 37 28" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M12 34C15 32.5 18 35.5 21 34C24 32.5 27 35.5 30 34C33 32.5 35 35 37 34" stroke="#7DD3FC" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M24 6C24 6 31.5 14 31.5 19C31.5 23.1 28.1 26.5 24 26.5C19.9 26.5 16.5 23.1 16.5 19C16.5 14 24 6 24 6Z" fill="#0284C7"/>
+          <path d="M21 19.5C21 17.5 22.2 15.2 23.5 13.5" stroke="#E0F2FE" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      },
+      // 7. การสูญเสียดิน (RUSLE): Sloped terracotta hillside, blue raindrops & downward runoff/sediment
+      rusle: {
+        bg: 'bg-amber-50 border-amber-200/80 shadow-xs',
+        svg: `<svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 9L10 14M20 7L18 12M28 9L26 14M36 8L34 13" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M6 19L19 22L31 31L42 36V41H6V19Z" fill="#D97706"/>
+          <path d="M6 25L18 28L30 36L42 40V41H6V25Z" fill="#B45309"/>
+          <path d="M11 19C16 20.5 22 24 28 29C31 31.5 34 33 37 34" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+          <path d="M34 31L38 34.5L33 35.5" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="29" cy="34" r="1.8" fill="#FDE68A"/>
+          <circle cx="35" cy="38" r="1.5" fill="#FDE68A"/>
+          <circle cx="39.5" cy="38.5" r="1.3" fill="#FEF3C7"/>
+        </svg>`,
+      },
+    };
+
+    function renderFactorBadge(factorId, size = 'md') {
+      const iconObj = FACTOR_ICONS[factorId] || FACTOR_ICONS.forest;
+      const sizeClasses = {
+        xs: 'w-7 h-7 p-0.5 rounded-lg',
+        sm: 'w-10 h-10 p-1 rounded-xl',
+        md: 'w-11 h-11 p-1 rounded-xl',
+        lg: 'w-12 h-12 sm:w-[52px] sm:h-[52px] p-1 rounded-2xl',
+      };
+      const dim = sizeClasses[size] || sizeClasses.md;
+      return `<span class="${dim} ${iconObj.bg} border inline-flex items-center justify-center shrink-0">${iconObj.svg}</span>`;
+    }
+
+    // =========================================================================
+    // 2. DATA & CONSTANTS
+    // =========================================================================
+    const STORAGE_KEY = 'ahp_esi_v2_state';
 
     const FACTORS = [
       {
         id: 'forest',
-        icon: '🌳',
         short: 'พื้นที่ป่าไม้',
         en: 'Forest Area',
         dir: '+',
@@ -395,7 +574,6 @@
       },
       {
         id: 'biomass',
-        icon: '🪵',
         short: 'มวลชีวภาพ',
         en: 'Biomass',
         dir: '+',
@@ -403,7 +581,6 @@
       },
       {
         id: 'hotspot',
-        icon: '🔥',
         short: 'จุดความร้อน',
         en: 'Hotspot',
         dir: '-',
@@ -411,7 +588,6 @@
       },
       {
         id: 'burnscar',
-        icon: '🌋',
         short: 'ร่องรอยพื้นที่เผาไหม้',
         en: 'Burn Scar',
         dir: '-',
@@ -419,7 +595,6 @@
       },
       {
         id: 'ndvi',
-        icon: '🌿',
         short: 'ความอุดมสมบูรณ์พืชพรรณ',
         en: 'NDVI',
         dir: '+',
@@ -427,7 +602,6 @@
       },
       {
         id: 'smi',
-        icon: '💧',
         short: 'ความชื้นในดิน',
         en: 'SMI',
         dir: '+',
@@ -435,7 +609,6 @@
       },
       {
         id: 'rusle',
-        icon: '⛰️',
         short: 'การสูญเสียดิน',
         en: 'RUSLE',
         dir: '-',
@@ -460,7 +633,7 @@
 
     const RI_N7 = 1.32; // Saaty Random Index for n = 7
 
-    // สร้าง 21 คู่เปรียบเทียบ (i < j)
+    // Build 21 pairwise comparisons (i < j)
     const PAIRS = [];
     for (let i = 0; i < FACTORS.length; i++) {
       for (let j = i + 1; j < FACTORS.length; j++) {
@@ -475,16 +648,16 @@
       currentPair: 0,
       autoNext: true,
       selectedExpertise: new Set(),
-      // เก็บคำตอบแบบ 2 ขั้นตอน: { winner: null|'left'|'right'|'equal', scale: null|1|3|5|7|9 }
       answers: PAIRS.map(() => ({ winner: null, scale: null })),
       lastResult: null,
       conflictPairIndices: new Set(),
+      mobileJumpOpen: false,
     };
 
     let autoNextTimer = null;
 
     // =========================================================================
-    // 2. LOCALSTORAGE AUTO-SAVE & RESTORE
+    // 3. LOCALSTORAGE AUTO-SAVE & RESTORE
     // =========================================================================
     function saveToStorage() {
       try {
@@ -500,7 +673,7 @@
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
-        // Ignore storage quota or private-mode errors safely
+        // Safely ignore quota/privacy errors
       }
     }
 
@@ -511,30 +684,29 @@
         const data = JSON.parse(raw);
         if (!data || typeof data !== 'object') return false;
 
-        let hasMeaningfulData = false;
-
+        let hasData = false;
         if (typeof data.expertName === 'string' && data.expertName.trim()) {
           document.getElementById('expertName').value = data.expertName;
-          hasMeaningfulData = true;
+          hasData = true;
         }
         if (typeof data.expertOrg === 'string' && data.expertOrg.trim()) {
           document.getElementById('expertOrg').value = data.expertOrg;
-          hasMeaningfulData = true;
+          hasData = true;
         }
         if (typeof data.otherExpertise === 'string' && data.otherExpertise.trim()) {
           document.getElementById('otherExpertiseInput').value = data.otherExpertise;
-          hasMeaningfulData = true;
+          hasData = true;
         }
         if (Array.isArray(data.selectedExpertise) && data.selectedExpertise.length > 0) {
           state.selectedExpertise = new Set(data.selectedExpertise);
-          hasMeaningfulData = true;
+          hasData = true;
         }
         if (Array.isArray(data.answers) && data.answers.length === PAIRS.length) {
           state.answers = data.answers.map((a) => ({
             winner: a && ['left', 'right', 'equal'].includes(a.winner) ? a.winner : null,
             scale: a && [1, 3, 5, 7, 9].includes(a.scale) ? a.scale : null,
           }));
-          if (getCompletedCount() > 0) hasMeaningfulData = true;
+          if (getCompletedCount() > 0) hasData = true;
         }
         if (typeof data.currentPair === 'number' && data.currentPair >= 0 && data.currentPair < PAIRS.length) {
           state.currentPair = data.currentPair;
@@ -546,7 +718,7 @@
           state.autoNext = data.autoNext;
         }
 
-        if (hasMeaningfulData) {
+        if (hasData) {
           recalculateIfComplete();
           const completed = getCompletedCount();
           if (completed > 0) {
@@ -569,7 +741,7 @@
     }
 
     // =========================================================================
-    // 3. HELPERS
+    // 4. HELPERS
     // =========================================================================
     function isPairComplete(ans) {
       if (!ans || !ans.winner) return false;
@@ -599,7 +771,6 @@
       return `1/${(1 / val).toFixed(1).replace(/\.0$/, '')}`;
     }
 
-    // ตัดอักขระพิเศษออกจากชื่อผู้เชี่ยวชาญเพื่อตั้งชื่อไฟล์ CSV อย่างปลอดภัย
     function sanitizeFilenamePart(rawName) {
       const cleaned = (rawName || '')
         .trim()
@@ -607,11 +778,11 @@
         .replace(/\s+/g, '_')
         .replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, '')
         .slice(0, 40);
-      return cleaned || 'Expert';
+      return cleaned || 'Result';
     }
 
     // =========================================================================
-    // 4. VIEW NAVIGATION
+    // 5. VIEW NAVIGATION
     // =========================================================================
     function switchView(viewName) {
       if (viewName === 'results' && getCompletedCount() < PAIRS.length) {
@@ -619,11 +790,13 @@
         return;
       }
       state.view = viewName;
+      state.mobileJumpOpen = false;
       document.getElementById('viewWelcome').classList.toggle('hidden', viewName !== 'welcome');
       document.getElementById('viewSurvey').classList.toggle('hidden', viewName !== 'survey');
       document.getElementById('viewResults').classList.toggle('hidden', viewName !== 'results');
 
       updateHeaderUI();
+      updateMobileBottomBar();
 
       if (viewName === 'survey') {
         renderSurvey();
@@ -639,12 +812,15 @@
 
     function setSurveyMode(mode) {
       state.surveyMode = mode;
+      state.mobileJumpOpen = false;
       saveToStorage();
       renderSurvey();
+      updateMobileBottomBar();
     }
 
     function jumpToPair(idx, forceFocus = false) {
       state.currentPair = idx;
+      state.mobileJumpOpen = false;
       if (forceFocus) {
         state.surveyMode = 'focus';
       }
@@ -653,6 +829,7 @@
         switchView('survey');
       } else {
         renderSurvey();
+        updateMobileBottomBar();
         if (state.surveyMode === 'list') {
           const el = document.getElementById(`list-card-${idx}`);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -663,7 +840,7 @@
     }
 
     // =========================================================================
-    // 5. RENDER WELCOME SCREEN
+    // 6. RENDER WELCOME SCREEN
     // =========================================================================
     function renderWelcome() {
       // Expertise Chips
@@ -674,14 +851,14 @@
           ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
         return `
-          <button type="button" onclick="toggleExpertise('${opt}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-medium border transition ${cls}">
+          <button type="button" onclick="toggleExpertise('${opt}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-medium border transition active:scale-95 select-none ${cls}">
             ${active ? '✓ ' : ''}${opt}
           </button>
         `;
       }).join('');
       document.getElementById('otherExpertiseWrap').classList.toggle('hidden', !state.selectedExpertise.has('อื่นๆ'));
 
-      // 7 Factors Grid
+      // 7 Factors Grid with SVG badges
       const grid = document.getElementById('welcomeFactorsGrid');
       grid.innerHTML = FACTORS.map((f) => {
         const isPos = f.dir === '+';
@@ -689,17 +866,19 @@
           ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
           : 'bg-amber-100 text-amber-800 border-amber-200';
         return `
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-1.5">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <div class="font-display font-semibold text-sm text-slate-800 flex items-center gap-1.5">
-                <span class="text-lg">${f.icon}</span>
-                <span>${f.short}</span>
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${renderFactorBadge(f.id, 'sm')}
+                <div class="min-w-0">
+                  <div class="font-display font-semibold text-sm text-slate-800 truncate">${f.short}</div>
+                  <div class="text-[11px] text-slate-500 font-medium truncate">${f.en}</div>
+                </div>
               </div>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold border shrink-0 ${badge}">
                 ${isPos ? 'บวก (+)' : 'ลบ (-)'}
               </span>
             </div>
-            <div class="text-[11px] text-slate-500 font-medium">${f.en}</div>
             <p class="text-xs text-slate-600 leading-relaxed">${f.def}</p>
           </div>
         `;
@@ -717,23 +896,23 @@
     }
 
     // =========================================================================
-    // 6. RENDER SURVEY (STEPPER, FOCUS MODE, LIST MODE)
+    // 7. RENDER SURVEY (COMPACT MOBILE-FIRST STEPPER, FOCUS MODE, LIST MODE)
     // =========================================================================
     function renderSurvey() {
-      // Update Mode Toggle Buttons
       const btnFocus = document.getElementById('btnModeFocus');
       const btnList = document.getElementById('btnModeList');
       if (state.surveyMode === 'focus') {
-        btnFocus.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold bg-white text-emerald-700 shadow-sm transition';
-        btnList.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-slate-700 transition';
+        btnFocus.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold bg-white text-emerald-700 shadow-sm transition flex items-center gap-1.5 select-none';
+        btnList.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-slate-700 transition flex items-center gap-1.5 select-none';
       } else {
-        btnList.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold bg-white text-emerald-700 shadow-sm transition';
-        btnFocus.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-slate-700 transition';
+        btnList.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-semibold bg-white text-emerald-700 shadow-sm transition flex items-center gap-1.5 select-none';
+        btnFocus.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-slate-700 transition flex items-center gap-1.5 select-none';
       }
 
-      // Show "ดูผลลัพธ์" button when all 21 answered
       const completed = getCompletedCount();
-      document.getElementById('btnGoResults').classList.toggle('hidden', completed < PAIRS.length);
+      const btnGoRes = document.getElementById('btnGoResults');
+      btnGoRes.classList.toggle('hidden', completed < PAIRS.length);
+      btnGoRes.classList.toggle('inline-flex', completed >= PAIRS.length);
 
       // Render Stepper Dots 1-21
       const dotsEl = document.getElementById('stepperDots');
@@ -748,16 +927,23 @@
         } else if (done) {
           bgCls = 'bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600';
         }
-        const ringCls = isCurrent ? 'ring-2 ring-offset-1 ring-slate-800 scale-105 font-bold' : '';
+        const ringCls = isCurrent ? 'ring-2 ring-offset-1 ring-slate-800 font-bold' : '';
 
         return `
-          <button type="button" onclick="jumpToPair(${p.index})" class="h-8 rounded-lg border text-xs font-display transition flex items-center justify-center ${bgCls} ${ringCls}">
+          <button id="step-dot-${p.index}" type="button" onclick="jumpToPair(${p.index})" class="shrink-0 w-9 h-8 md:w-auto rounded-lg border text-xs font-display transition flex items-center justify-center select-none active:scale-95 ${bgCls} ${ringCls}">
             ${p.index + 1}
           </button>
         `;
       }).join('');
 
-      // Toggle Containers
+      // Auto-center current pill in mobile horizontal stepper
+      if (state.surveyMode === 'focus') {
+        const activeDot = document.getElementById(`step-dot-${state.currentPair}`);
+        if (activeDot && window.innerWidth < 768) {
+          activeDot.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
       document.getElementById('focusModeContainer').classList.toggle('hidden', state.surveyMode !== 'focus');
       document.getElementById('listModeContainer').classList.toggle('hidden', state.surveyMode !== 'list');
 
@@ -766,6 +952,8 @@
       } else {
         renderListMode();
       }
+
+      updateMobileBottomBar();
     }
 
     function renderFocusCard() {
@@ -777,7 +965,6 @@
       const isConflict = state.conflictPairIndices.has(idx);
       const completed = getCompletedCount();
 
-      // Styling for Step 1 Cards
       const leftSelected = ans.winner === 'left';
       const rightSelected = ans.winner === 'right';
       const equalSelected = ans.winner === 'equal';
@@ -790,9 +977,9 @@
         : 'border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/30';
       const equalBtnCls = equalSelected
         ? 'bg-slate-800 text-white border-slate-800 ring-2 ring-slate-300 shadow-md'
-        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+        : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100';
 
-      // Step 2 Section (แสดงเมื่อเลือก Left หรือ Right)
+      // Step 2 Section
       let step2Html = '';
       if (leftSelected || rightSelected) {
         const chosenFactor = leftSelected ? left : right;
@@ -805,20 +992,20 @@
           : 'bg-white text-slate-700 border-slate-200 hover:border-sky-400 hover:bg-sky-50';
 
         step2Html = `
-          <div class="animate-fade-up bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3">
+          <div id="step2Section" class="animate-fade-up bg-slate-50 rounded-2xl p-3.5 sm:p-5 border border-slate-200 space-y-3">
             <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full ${leftSelected ? 'bg-emerald-600' : 'bg-sky-600'} text-white text-xs font-display font-bold flex items-center justify-center">2</span>
-              <h3 class="font-display font-semibold text-sm sm:text-base text-slate-800">
+              <span class="w-6 h-6 rounded-full ${leftSelected ? 'bg-emerald-600' : 'bg-sky-600'} text-white text-xs font-display font-bold flex items-center justify-center shrink-0">2</span>
+              <h3 class="font-display font-semibold text-sm sm:text-base text-slate-800 leading-snug">
                 <span class="${leftSelected ? 'text-emerald-700' : 'text-sky-700'}">${chosenFactor.short}</span> สำคัญกว่า ${otherFactor.short} มากแค่ไหน?
               </h3>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               ${INTENSITY_LEVELS.map((lvl) => {
                 const isPicked = ans.scale === lvl.val;
                 return `
-                  <button type="button" onclick="selectStep2(${idx}, ${lvl.val})" class="p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-0.5 ${isPicked ? themeActive : themeIdle}">
-                    <span class="text-xl font-display font-bold">${lvl.val}</span>
-                    <span class="text-xs font-display font-medium">${lvl.label}</span>
+                  <button type="button" onclick="selectStep2(${idx}, ${lvl.val})" class="min-h-[60px] p-3 rounded-xl border text-center transition active:scale-95 select-none flex flex-col items-center justify-center gap-0.5 ${isPicked ? themeActive : themeIdle}">
+                    <span class="text-xl font-display font-bold leading-none">${lvl.val}</span>
+                    <span class="text-xs font-display font-medium mt-1">${lvl.label}</span>
                   </button>
                 `;
               }).join('')}
@@ -828,12 +1015,12 @@
       }
 
       // Live Thai Summary
-      let summaryHtml = `<div class="text-center text-sm text-slate-400 py-2">👆 ขั้นที่ 1: คลิกเลือกการ์ดปัจจัยที่สำคัญกว่า หรือกด "สำคัญเท่ากัน (1)"</div>`;
+      let summaryHtml = `<div class="text-center text-xs sm:text-sm text-slate-400 py-1">ขั้นที่ 1: แตะเลือกปัจจัยที่สำคัญกว่า หรือแตะ "สำคัญเท่ากัน (1)"</div>`;
       if (isPairComplete(ans)) {
         if (ans.winner === 'equal') {
           summaryHtml = `
-            <div class="bg-slate-100 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 text-center text-sm sm:text-base font-display font-medium">
-              ✅ คุณเลือก: <strong>${left.short}</strong> และ <strong>${right.short}</strong> มีความสำคัญ <strong>เท่ากัน (1)</strong>
+            <div class="bg-slate-100 border border-slate-200 text-slate-800 rounded-xl px-3.5 py-2.5 text-center text-xs sm:text-sm font-display font-medium">
+              คุณเลือก: <strong>${left.short}</strong> และ <strong>${right.short}</strong> มีความสำคัญ <strong>เท่ากัน (1)</strong>
             </div>
           `;
         } else {
@@ -843,26 +1030,24 @@
             ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
             : 'bg-sky-50 border-sky-200 text-sky-900';
           summaryHtml = `
-            <div class="${colorBox} border rounded-xl px-4 py-3 text-center text-sm sm:text-base font-display font-medium">
-              ✅ คุณเลือก: <strong>${wName}</strong> สำคัญกว่า <strong>${lName}</strong> ในระดับ <strong>${getIntensityText(ans.scale)} (${ans.scale})</strong>
+            <div class="${colorBox} border rounded-xl px-3.5 py-2.5 text-center text-xs sm:text-sm font-display font-medium">
+              คุณเลือก: <strong>${wName}</strong> สำคัญกว่า <strong>${lName}</strong> ระดับ <strong>${getIntensityText(ans.scale)} (${ans.scale})</strong>
             </div>
           `;
         }
       } else if (ans.winner === 'left' || ans.winner === 'right') {
-        summaryHtml = `<div class="text-center text-sm text-amber-600 font-display font-medium py-2">👇 กรุณาเลือกระดับความสำคัญในขั้นที่ 2 ด้านบน</div>`;
+        summaryHtml = `<div class="text-center text-xs sm:text-sm text-amber-600 font-display font-medium py-1">กรุณาเลือกระดับความสำคัญในขั้นที่ 2 ด้านบน</div>`;
       }
 
-      // Conflict Warning Banner (ถ้าข้อนี้ถูก Smart Fixer แนะนำให้แก้)
+      // Conflict Warning Banner
       let conflictBanner = '';
       if (isConflict && state.lastResult) {
         const conflictObj = state.lastResult.conflicts.find((c) => c.pairIndex === idx);
         if (conflictObj) {
           conflictBanner = `
-            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5">
-              <span class="text-lg">🔧</span>
-              <div>
-                <strong class="font-display">คำแนะนำจากตัวช่วยแก้ CR:</strong> ${describeSuggestion(conflictObj)}
-              </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs sm:text-sm text-rose-800 flex items-start gap-2">
+              <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+              <div><strong class="font-display">คำแนะนำแก้ CR:</strong> ${describeSuggestion(conflictObj)}</div>
             </div>
           `;
         }
@@ -870,16 +1055,16 @@
 
       const container = document.getElementById('focusModeContainer');
       container.innerHTML = `
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3.5 sm:space-y-5">
           <!-- Card Header -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div class="flex items-center gap-2">
-              <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-display font-bold text-sm">
-                คู่ที่ ${idx + 1} จาก ${PAIRS.length}
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-display font-bold text-xs sm:text-sm">
+                คู่ที่ ${idx + 1} / ${PAIRS.length}
               </span>
               <span class="text-xs text-slate-500 hidden sm:inline">ขั้นที่ 1: เลือกฝั่งที่สำคัญต่อดัชนี ESI มากกว่า</span>
             </div>
-            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
               <input type="checkbox" ${state.autoNext ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" class="w-4 h-4 accent-emerald-600 rounded" />
               <span>ไปข้อถัดไปอัตโนมัติ</span>
             </label>
@@ -887,55 +1072,60 @@
 
           ${conflictBanner}
 
-          <!-- STEP 1: 2 Large Factor Cards + VS + Equal Button -->
-          <div class="grid grid-cols-1 md:grid-cols-11 gap-3 sm:gap-4 items-stretch">
+          <!-- STEP 1: Compact Mobile-First Factor Cards + Full-Width Equal Pill -->
+          <div class="grid grid-cols-1 md:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
             <!-- Left Factor Card -->
-            <button type="button" onclick="selectStep1(${idx}, 'left')" class="md:col-span-5 text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${leftCardCls}">
-              <div class="space-y-2">
+            <button type="button" onclick="selectStep1(${idx}, 'left')" class="md:col-span-5 text-left p-3.5 sm:p-5 rounded-2xl border-2 transition active:scale-[0.98] select-none flex flex-col justify-between gap-2 ${leftCardCls}">
+              <div class="space-y-1.5 sm:space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-3xl">${left.icon}</span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold border ${left.dir === '+' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}">
-                    ทิศทาง${left.dir === '+' ? 'บวก (+)' : 'ลบ (-)'}
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${renderFactorBadge(left.id, 'lg')}
+                    <div class="min-w-0">
+                      <div class="font-display font-bold text-base sm:text-lg text-slate-800 leading-tight truncate">${left.short}</div>
+                      <div class="text-[11px] sm:text-xs font-medium text-slate-500 truncate">${left.en}</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-display font-semibold border shrink-0 ${left.dir === '+' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}">
+                    ${left.dir === '+' ? 'บวก (+)' : 'ลบ (-)'}
                   </span>
                 </div>
-                <div>
-                  <div class="font-display font-bold text-lg sm:text-xl text-slate-800">${left.short}</div>
-                  <div class="text-xs font-medium text-slate-500">${left.en}</div>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${left.def}</p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-snug line-clamp-2 sm:line-clamp-none">${left.def}</p>
               </div>
-              <div class="pt-2 border-t border-black/5 text-xs font-display font-semibold ${leftSelected ? 'text-emerald-700' : 'text-slate-400'}">
-                ${leftSelected ? '✓ เลือกฝั่งซ้ายสำคัญกว่า' : 'คลิกเพื่อเลือกฝั่งนี้'}
+              <div class="pt-1.5 border-t border-black/5 text-[11px] sm:text-xs font-display font-semibold ${leftSelected ? 'text-emerald-700' : 'text-slate-400'}">
+                ${leftSelected ? '✓ เลือกปัจจัยนี้สำคัญกว่า' : 'แตะเพื่อเลือกปัจจัยนี้'}
               </div>
             </button>
 
-            <!-- Center VS & Equal Button -->
-            <div class="md:col-span-1 flex md:flex-col items-center justify-center gap-2 py-1">
-              <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-500 font-display font-bold text-xs flex items-center justify-center shrink-0">
+            <!-- Center VS & Equal Button (Full-width compact pill on mobile, stacked on desktop) -->
+            <div class="md:col-span-1 flex md:flex-col items-center justify-center gap-2">
+              <div class="hidden md:flex w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-500 font-display font-bold text-[11px] items-center justify-center shrink-0">
                 VS
               </div>
-              <button type="button" onclick="selectStep1(${idx}, 'equal')" class="px-3 py-2.5 rounded-xl border-2 font-display font-semibold text-xs text-center transition whitespace-nowrap md:whitespace-normal leading-tight ${equalBtnCls}">
-                เท่ากัน<br class="hidden md:inline" /> (1)
+              <button type="button" onclick="selectStep1(${idx}, 'equal')" class="w-full md:w-auto px-3 py-2.5 rounded-xl border-2 font-display font-semibold text-xs text-center transition active:scale-[0.98] select-none flex items-center justify-center gap-1.5 md:flex-col md:gap-0.5 ${equalBtnCls}">
+                <span>สำคัญเท่ากัน</span>
+                <span class="opacity-80">(1)</span>
               </button>
             </div>
 
             <!-- Right Factor Card -->
-            <button type="button" onclick="selectStep1(${idx}, 'right')" class="md:col-span-5 text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${rightCardCls}">
-              <div class="space-y-2">
+            <button type="button" onclick="selectStep1(${idx}, 'right')" class="md:col-span-5 text-left p-3.5 sm:p-5 rounded-2xl border-2 transition active:scale-[0.98] select-none flex flex-col justify-between gap-2 ${rightCardCls}">
+              <div class="space-y-1.5 sm:space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-3xl">${right.icon}</span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold border ${right.dir === '+' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}">
-                    ทิศทาง${right.dir === '+' ? 'บวก (+)' : 'ลบ (-)'}
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${renderFactorBadge(right.id, 'lg')}
+                    <div class="min-w-0">
+                      <div class="font-display font-bold text-base sm:text-lg text-slate-800 leading-tight truncate">${right.short}</div>
+                      <div class="text-[11px] sm:text-xs font-medium text-slate-500 truncate">${right.en}</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-display font-semibold border shrink-0 ${right.dir === '+' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}">
+                    ${right.dir === '+' ? 'บวก (+)' : 'ลบ (-)'}
                   </span>
                 </div>
-                <div>
-                  <div class="font-display font-bold text-lg sm:text-xl text-slate-800">${right.short}</div>
-                  <div class="text-xs font-medium text-slate-500">${right.en}</div>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${right.def}</p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-snug line-clamp-2 sm:line-clamp-none">${right.def}</p>
               </div>
-              <div class="pt-2 border-t border-black/5 text-xs font-display font-semibold ${rightSelected ? 'text-sky-700' : 'text-slate-400'}">
-                ${rightSelected ? '✓ เลือกฝั่งขวาสำคัญกว่า' : 'คลิกเพื่อเลือกฝั่งนี้'}
+              <div class="pt-1.5 border-t border-black/5 text-[11px] sm:text-xs font-display font-semibold ${rightSelected ? 'text-sky-700' : 'text-slate-400'}">
+                ${rightSelected ? '✓ เลือกปัจจัยนี้สำคัญกว่า' : 'แตะเพื่อเลือกปัจจัยนี้'}
               </div>
             </button>
           </div>
@@ -946,17 +1136,17 @@
           <!-- Live Summary Banner -->
           ${summaryHtml}
 
-          <!-- Prev / Next Navigation -->
-          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-            <button type="button" onclick="prevPair()" ${idx === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-display font-medium text-sm transition">
+          <!-- Desktop Prev / Next Navigation (Hidden on Mobile because Sticky Bottom Bar handles it) -->
+          <div class="hidden md:flex items-center justify-between pt-3 border-t border-slate-100">
+            <button type="button" onclick="prevPair()" ${idx === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-display font-medium text-sm transition select-none">
               ← ข้อก่อนหน้า
             </button>
 
             ${idx === PAIRS.length - 1 && completed === PAIRS.length
-              ? `<button type="button" onclick="switchView('results')" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold text-sm shadow-sm transition">
+              ? `<button type="button" onclick="switchView('results')" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold text-sm shadow-sm transition select-none">
                   ดูผลลัพธ์ AHP →
                 </button>`
-              : `<button type="button" onclick="nextPair()" ${idx === PAIRS.length - 1 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-medium text-sm transition">
+              : `<button type="button" onclick="nextPair()" ${idx === PAIRS.length - 1 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-medium text-sm transition select-none">
                   ข้อถัดไป →
                 </button>`
             }
@@ -986,19 +1176,21 @@
         }
 
         return `
-          <div id="list-card-${p.index}" class="bg-white rounded-2xl border ${isConflict ? 'border-rose-300 bg-rose-50/30' : done ? 'border-emerald-200' : 'border-slate-200'} p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-display font-bold">คู่ที่ ${p.index + 1}</span>
-                ${isConflict ? '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-xs font-display font-semibold">ควรทบทวน</span>' : ''}
+          <div id="list-card-${p.index}" class="bg-white rounded-2xl border ${isConflict ? 'border-rose-300 bg-rose-50/30' : done ? 'border-emerald-200' : 'border-slate-200'} p-3.5 sm:p-4 shadow-sm flex items-center justify-between gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-display font-bold">คู่ที่ ${p.index + 1}</span>
+                ${isConflict ? '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[11px] font-display font-semibold">ควรทบทวน</span>' : ''}
               </div>
-              <div class="font-display font-semibold text-sm sm:text-base text-slate-800">
-                ${left.icon} ${left.short} <span class="text-slate-400 font-normal mx-1">vs</span> ${right.icon} ${right.short}
+              <div class="font-display font-semibold text-sm text-slate-800 flex items-center flex-wrap gap-1.5">
+                <span class="inline-flex items-center gap-1.5">${renderFactorBadge(left.id, 'xs')}<span>${left.short}</span></span>
+                <span class="text-slate-400 font-normal text-xs">vs</span>
+                <span class="inline-flex items-center gap-1.5">${renderFactorBadge(right.id, 'xs')}<span>${right.short}</span></span>
               </div>
-              <div class="text-xs sm:text-sm">${statusText}</div>
+              <div class="text-xs">${statusText}</div>
             </div>
-            <button type="button" onclick="jumpToPair(${p.index}, true)" class="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-emerald-600 hover:text-white text-slate-700 text-xs sm:text-sm font-display font-medium transition">
-              ${done ? 'แก้ไขข้อนี้' : 'ตอบข้อนี้'}
+            <button type="button" onclick="jumpToPair(${p.index}, true)" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-emerald-600 hover:text-white active:scale-95 text-slate-700 text-xs font-display font-semibold transition select-none">
+              ${done ? 'แก้ไข' : 'ตอบ'}
             </button>
           </div>
         `;
@@ -1006,7 +1198,64 @@
     }
 
     // =========================================================================
-    // 7. INTERACTIONS (2-STEP CHOICE)
+    // 8. MOBILE STICKY BOTTOM BAR
+    // =========================================================================
+    function updateMobileBottomBar() {
+      const bar = document.getElementById('mobileBottomBar');
+      const showBar = state.view === 'survey' && state.surveyMode === 'focus';
+      bar.classList.toggle('hidden', !showBar);
+      if (!showBar) return;
+
+      const idx = state.currentPair;
+      const completed = getCompletedCount();
+      const allDone = completed === PAIRS.length;
+
+      document.getElementById('mobPrevBtn').disabled = idx === 0;
+      document.getElementById('mobCenterBtn').textContent = `คู่ที่ ${idx + 1} / ${PAIRS.length}`;
+
+      const nextBtn = document.getElementById('mobNextBtn');
+      if (allDone && idx === PAIRS.length - 1) {
+        nextBtn.disabled = false;
+        nextBtn.className = 'flex-1 py-3 px-3 rounded-xl bg-emerald-600 active:scale-95 text-white font-display font-semibold text-sm flex items-center justify-center gap-1 select-none transition shadow-sm';
+        nextBtn.innerHTML = `<span>ดูผลลัพธ์</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+      } else {
+        nextBtn.disabled = idx === PAIRS.length - 1 && !allDone;
+        nextBtn.className = 'flex-1 py-3 px-3 rounded-xl bg-slate-800 active:scale-95 disabled:opacity-40 text-white font-display font-semibold text-sm flex items-center justify-center gap-1 select-none transition';
+        nextBtn.innerHTML = `<span>ถัดไป</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+      }
+
+      // Render Mobile Jump Grid if open
+      const drawer = document.getElementById('mobileJumpDrawer');
+      drawer.classList.toggle('hidden', !state.mobileJumpOpen);
+      if (state.mobileJumpOpen) {
+        document.getElementById('mobileJumpGrid').innerHTML = PAIRS.map((p) => {
+          const done = isPairComplete(state.answers[p.index]);
+          const isCurrent = state.currentPair === p.index;
+          const isConflict = state.conflictPairIndices.has(p.index);
+          let cls = 'bg-white text-slate-600 border-slate-200';
+          if (isConflict) cls = 'bg-rose-500 text-white border-rose-600';
+          else if (done) cls = 'bg-emerald-500 text-white border-emerald-600';
+          if (isCurrent) cls += ' ring-2 ring-slate-800 font-bold';
+          return `<button type="button" onclick="jumpToPair(${p.index}, true)" class="h-9 rounded-lg border text-xs font-display flex items-center justify-center active:scale-95 select-none ${cls}">${p.index + 1}</button>`;
+        }).join('');
+      }
+    }
+
+    function toggleMobileJumpDrawer(forceState) {
+      state.mobileJumpOpen = typeof forceState === 'boolean' ? forceState : !state.mobileJumpOpen;
+      updateMobileBottomBar();
+    }
+
+    function handleMobileNext() {
+      if (state.currentPair === PAIRS.length - 1 && getCompletedCount() === PAIRS.length) {
+        switchView('results');
+      } else {
+        nextPair();
+      }
+    }
+
+    // =========================================================================
+    // 9. INTERACTIONS (2-STEP CHOICE)
     // =========================================================================
     function selectStep1(pairIdx, winner) {
       if (autoNextTimer) clearTimeout(autoNextTimer);
@@ -1027,6 +1276,17 @@
         saveToStorage();
         renderSurvey();
         updateHeaderUI();
+
+        // Smoothly scroll Step 2 into view on mobile if partially below fold
+        requestAnimationFrame(() => {
+          const step2El = document.getElementById('step2Section');
+          if (step2El && window.innerWidth < 768) {
+            const rect = step2El.getBoundingClientRect();
+            if (rect.bottom > window.innerHeight - 80) {
+              step2El.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+        });
       }
     }
 
@@ -1047,10 +1307,11 @@
           state.currentPair = pairIdx + 1;
           saveToStorage();
           renderSurvey();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (getCompletedCount() === PAIRS.length) {
           switchView('results');
         }
-      }, 420);
+      }, 380);
     }
 
     function toggleAutoNext(checked) {
@@ -1061,21 +1322,25 @@
     function prevPair() {
       if (state.currentPair > 0) {
         state.currentPair--;
+        state.mobileJumpOpen = false;
         saveToStorage();
         renderSurvey();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
 
     function nextPair() {
       if (state.currentPair < PAIRS.length - 1) {
         state.currentPair++;
+        state.mobileJumpOpen = false;
         saveToStorage();
         renderSurvey();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
 
     // =========================================================================
-    // 8. AHP ENGINE (PRINCIPAL EIGENVECTOR VIA POWER ITERATION)
+    // 10. AHP ENGINE (PRINCIPAL EIGENVECTOR VIA POWER ITERATION)
     // =========================================================================
     function recalculateIfComplete() {
       if (getCompletedCount() < PAIRS.length) {
@@ -1143,17 +1408,17 @@
       const ideal = conflict.ideal;
       if (ideal > 1.25) {
         const suggested = [3, 5, 7, 9].reduce((prev, curr) => (Math.abs(curr - ideal) < Math.abs(prev - ideal) ? curr : prev));
-        return `แนะนำให้ปรับไปทางฝั่งซ้าย (<strong>${left}</strong> สำคัญกว่า ประมาณระดับ ${suggested})`;
+        return `แนะนำให้ปรับไปทาง <strong>${left}</strong> สำคัญกว่า ประมาณระดับ ${suggested}`;
       } else if (ideal < 0.8) {
         const inv = 1 / ideal;
         const suggested = [3, 5, 7, 9].reduce((prev, curr) => (Math.abs(curr - inv) < Math.abs(prev - inv) ? curr : prev));
-        return `แนะนำให้ปรับไปทางฝั่งขวา (<strong>${right}</strong> สำคัญกว่า ประมาณระดับ ${suggested})`;
+        return `แนะนำให้ปรับไปทาง <strong>${right}</strong> สำคัญกว่า ประมาณระดับ ${suggested}`;
       }
-      return `แนะนำให้ปรับให้ใกล้เคียง <strong>สำคัญเท่ากัน (1)</strong>`;
+      return `แนะนำให้ปรับใกล้เคียง <strong>สำคัญเท่ากัน (1)</strong>`;
     }
 
     // =========================================================================
-    // 9. UPDATE HEADER & RENDER RESULTS DASHBOARD
+    // 11. UPDATE HEADER & RENDER RESULTS DASHBOARD
     // =========================================================================
     function updateHeaderUI() {
       const completed = getCompletedCount();
@@ -1169,18 +1434,18 @@
       if (state.lastResult) {
         const passed = state.lastResult.cr <= 0.10;
         crBadge.classList.remove('hidden');
-        crBadge.classList.add('flex');
+        crBadge.classList.add('inline-flex');
         if (passed) {
-          crBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-display font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 cursor-pointer';
-          crBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>CR ${state.lastResult.cr.toFixed(3)} ✓</span>`;
+          crBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-display font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5 select-none active:scale-95 transition';
+          crBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>CR ${state.lastResult.cr.toFixed(3)}</span>`;
         } else {
-          crBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-display font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-center gap-1.5 cursor-pointer';
-          crBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>CR ${state.lastResult.cr.toFixed(3)} ⚠</span>`;
+          crBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-display font-semibold bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1.5 select-none active:scale-95 transition';
+          crBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>CR ${state.lastResult.cr.toFixed(3)}</span>`;
         }
         crBadge.onclick = () => switchView('results');
       } else {
         crBadge.classList.add('hidden');
-        crBadge.classList.remove('flex');
+        crBadge.classList.remove('inline-flex');
       }
     }
 
@@ -1204,15 +1469,15 @@
       crEl.textContent = res.cr.toFixed(4);
 
       if (passed) {
-        banner.className = 'rounded-3xl p-5 sm:p-6 border bg-emerald-50 border-emerald-200 text-emerald-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
-        title.innerHTML = '✅ ผ่านเกณฑ์ความสอดคล้อง (CR ≤ 0.10) นำไปใช้ทำ GIS ได้เลย';
-        desc.textContent = 'คะแนนการเปรียบเทียบรายคู่ของท่านมีความสอดคล้องกันอย่างสมเหตุสมผล กรุณากดปุ่ม "ดาวน์โหลด CSV" เพื่อส่งไฟล์ผลประเมินกลับให้ทีมงานครับ';
-        crEl.className = 'font-display font-bold text-xl text-emerald-700';
+        banner.className = 'rounded-3xl p-4 sm:p-6 border bg-emerald-50 border-emerald-200 text-emerald-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
+        title.innerHTML = `<svg class="w-6 h-6 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>ผ่านเกณฑ์ความสอดคล้อง (CR ≤ 0.10)</span>`;
+        desc.textContent = 'คะแนนการเปรียบเทียบรายคู่ของท่านมีความสอดคล้องกันอย่างสมเหตุสมผล กรุณากดปุ่ม "ดาวน์โหลด CSV (ส่งผล)" เพื่อส่งไฟล์ผลประเมินกลับให้ทีมงานครับ';
+        crEl.className = 'font-display font-bold text-base sm:text-xl text-emerald-700';
       } else {
-        banner.className = 'rounded-3xl p-5 sm:p-6 border bg-rose-50 border-rose-200 text-rose-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
-        title.innerHTML = '⚠️ ค่า CR เกิน 0.10 — ควรปรับแก้เล็กน้อย';
+        banner.className = 'rounded-3xl p-4 sm:p-6 border bg-rose-50 border-rose-200 text-rose-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
+        title.innerHTML = `<svg class="w-6 h-6 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg><span>ค่า CR เกิน 0.10 — ควรปรับแก้เล็กน้อย</span>`;
         desc.textContent = 'พบความขัดแย้งในการเปรียบเทียบบางคู่ กรุณาดูคำแนะนำจาก Smart Fixer ด้านล่างเพื่อปรับแก้ให้ค่า CR ≤ 0.10';
-        crEl.className = 'font-display font-bold text-xl text-rose-700';
+        crEl.className = 'font-display font-bold text-base sm:text-xl text-rose-700';
       }
 
       // Smart Fixer
@@ -1224,15 +1489,18 @@
           const left = FACTORS[c.leftIdx];
           const right = FACTORS[c.rightIdx];
           return `
-            <div class="bg-white rounded-2xl p-4 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs sm:text-sm text-slate-700 space-y-0.5">
-                <div class="font-display font-bold text-rose-800">
-                  อันดับ ${i + 1}: คู่ที่ ${c.pairIndex + 1} (${left.icon} ${left.short} vs ${right.icon} ${right.short})
+            <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="text-xs sm:text-sm text-slate-700 space-y-1">
+                <div class="font-display font-bold text-rose-800 flex items-center flex-wrap gap-1.5">
+                  <span>อันดับ ${i + 1}: คู่ที่ ${c.pairIndex + 1}</span>
+                  <span class="inline-flex items-center gap-1 font-semibold text-slate-800">${renderFactorBadge(left.id, 'xs')}<span>${left.short}</span></span>
+                  <span class="text-slate-400 font-normal text-xs">vs</span>
+                  <span class="inline-flex items-center gap-1 font-semibold text-slate-800">${renderFactorBadge(right.id, 'xs')}<span>${right.short}</span></span>
                 </div>
                 <div>${describeSuggestion(c)}</div>
               </div>
-              <button type="button" onclick="jumpToPair(${c.pairIndex}, true)" class="shrink-0 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-display font-semibold shadow-sm transition">
-                แก้ไขข้อนี้ทันที →
+              <button type="button" onclick="jumpToPair(${c.pairIndex}, true)" class="shrink-0 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs sm:text-sm font-display font-semibold shadow-sm transition select-none">
+                แก้ไขข้อนี้ →
               </button>
             </div>
           `;
@@ -1252,21 +1520,21 @@
       document.getElementById('weightsChart').innerHTML = ranked.map((item, rankIdx) => {
         const barWidth = Math.max(5, (item.pct / maxPct) * 100);
         return `
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-display font-bold text-xs flex items-center justify-center">
+          <div class="p-3 sm:p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm mb-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
                   ${rankIdx + 1}
                 </span>
-                <span class="text-base">${item.icon}</span>
-                <span class="font-display font-semibold text-slate-800">${item.short}</span>
+                ${renderFactorBadge(item.id, 'sm')}
+                <span class="font-display font-semibold text-slate-800 truncate">${item.short}</span>
                 <span class="text-slate-400 text-xs hidden sm:inline">(${item.en})</span>
               </div>
-              <div class="font-display font-bold text-emerald-700">
-                ${item.pct.toFixed(2)}% <span class="text-slate-400 font-normal text-xs">(${item.weight.toFixed(4)})</span>
+              <div class="font-display font-bold text-emerald-700 shrink-0">
+                ${item.pct.toFixed(2)}% <span class="text-slate-400 font-normal text-[11px] hidden sm:inline">(${item.weight.toFixed(4)})</span>
               </div>
             </div>
-            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div class="w-full h-2.5 sm:h-3 bg-slate-200 rounded-full overflow-hidden">
               <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
             </div>
           </div>
@@ -1286,7 +1554,9 @@
         <tbody>
           ${FACTORS.map((f, i) => `
             <tr class="hover:bg-slate-50">
-              <td class="p-2 border border-slate-200 text-left font-display font-medium text-slate-800 whitespace-nowrap">${f.icon} ${f.short}</td>
+              <td class="p-2 border border-slate-200 text-left font-display font-medium text-slate-800 whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">${renderFactorBadge(f.id, 'xs')}<span>${f.short}</span></div>
+              </td>
               ${res.matrix[i].map((val, j) => `
                 <td class="p-2 border border-slate-200 ${i === j ? 'bg-slate-100 font-semibold text-slate-500' : 'text-slate-700'}">
                   ${formatRatio(val)}
@@ -1307,7 +1577,7 @@
     }
 
     // =========================================================================
-    // 10. DEMO DATA (?demo=1), RESET MODAL & EXPORTS
+    // 12. DEMO DATA (?demo=1), RESET MODAL & EXPORTS
     // =========================================================================
     function loadDemoData() {
       const demoPriorities = [5, 4, 2, 2.5, 3, 2, 1.5];
@@ -1449,7 +1719,7 @@
       })).sort((a, b) => parseFloat(b.w) - parseFloat(a.w));
 
       const text = [
-        '📊 ผลการประเมิน AHP ดัชนีบริการทางระบบนิเวศ (ESI)',
+        'ผลการประเมิน AHP ดัชนีบริการทางระบบนิเวศ (ESI)',
         `ผู้เชี่ยวชาญ: ${meta.name} (${meta.org})`,
         `ความเชี่ยวชาญ: ${meta.expertise}`,
         `ค่า CR = ${res.cr.toFixed(4)} (${res.cr <= 0.10 ? 'ผ่านเกณฑ์ ≤ 0.10' : 'เกินเกณฑ์ > 0.10'}) | Lambda_max = ${res.lambdaMax.toFixed(4)}`,
@@ -1477,29 +1747,32 @@
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toastMessage').textContent = msg;
-      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.remove('translate-y-24', 'opacity-0');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.add('translate-y-24', 'opacity-0');
       }, 2800);
     }
 
     // =========================================================================
-    // 11. INITIALIZE
+    // 13. INITIALIZE
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       // แสดงปุ่ม Demo เฉพาะเมื่อเปิดเว็บด้วย ?demo=1
       const params = new URLSearchParams(window.location.search);
       if (params.get('demo') === '1') {
-        document.getElementById('btnDemoMode').classList.remove('hidden');
+        const btn = document.getElementById('btnDemoMode');
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
       }
 
       const restored = restoreFromStorage();
       renderWelcome();
       updateHeaderUI();
+      updateMobileBottomBar();
 
       if (restored) {
-        showToast('กู้คืนคำตอบที่บันทึกไว้ล่าสุดแล้ว');
+        showToast('กู้คืนคำตอบเดิมแล้ว');
       }
     });
   </script>
