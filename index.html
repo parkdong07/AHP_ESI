@@ -1707,6 +1707,14 @@
     // =========================================================================
     // 12B. ONLINE SUBMISSION TO GOOGLE SHEETS (APPS SCRIPT WEB APP)
     // =========================================================================
+
+    function getPairCodeToken(ans) {
+      if (!isPairComplete(ans)) return '1';
+      if (ans.winner === 'equal') return '1';
+      if (ans.winner === 'left') return String(ans.scale);
+      return `1/${ans.scale}`;
+    }
+    
     function getCurrentSubmissionFingerprint() {
       const meta = getExpertMetadata();
       const ahp21 = PAIRS.map((p) => getPairCodeToken(state.answers[p.index])).join(',');
