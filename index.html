@@ -303,7 +303,7 @@
           <div class="grid grid-cols-2 sm:flex gap-2">
             <button type="button" onclick="copySummary()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-display font-medium text-sm shadow-sm transition select-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-              <span>คัดลอกสรุป</span>
+              <span>คัดลอกส่งแชต (Line)</span>
             </button>
             <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-300 font-display font-medium text-sm shadow-sm transition select-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
@@ -1707,6 +1707,13 @@
       showToast(`ดาวน์โหลดไฟล์ ${fileName} เรียบร้อยแล้ว`);
     }
 
+    function getPairCodeToken(ans) {
+      if (!isPairComplete(ans)) return '1';
+      if (ans.winner === 'equal') return '1';
+      if (ans.winner === 'left') return String(ans.scale);
+      return `1/${ans.scale}`;
+    }
+
     function copySummary() {
       if (!state.lastResult) return;
       const meta = getExpertMetadata();
@@ -1718,6 +1725,8 @@
         w: res.weights[idx].toFixed(4),
       })).sort((a, b) => parseFloat(b.w) - parseFloat(a.w));
 
+      const pairCode = PAIRS.map((p) => getPairCodeToken(state.answers[p.index])).join(',');
+
       const text = [
         'ผลการประเมิน AHP ดัชนีบริการทางระบบนิเวศ (ESI)',
         `ผู้เชี่ยวชาญ: ${meta.name} (${meta.org})`,
@@ -1726,21 +1735,36 @@
         '',
         'ค่าน้ำหนักความสำคัญ (เรียงจากมากไปน้อย):',
         ...ranked.map((r, i) => `${i + 1}. ${r.name}: ${r.pct}% (${r.w})`),
+        '',
+        `AHP21: ${pairCode}`,
       ].join('\n');
 
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('คัดลอกสรุปผลไปยังคลิปบอร์ดแล้ว');
-      } catch (e) {
-        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาดาวน์โหลด CSV แทน');
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งใน Line/แชตได้เลย');
+        } catch (e) {
+          showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาดาวน์โหลด CSV แทน');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งใน Line/แชตได้เลย'))
+          .catch(() => fallbackCopy());
+      } else {
+        fallbackCopy();
       }
-      document.body.removeChild(ta);
     }
 
     let toastTimer = null;
