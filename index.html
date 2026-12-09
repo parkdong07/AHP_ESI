@@ -287,30 +287,54 @@
     <!-- =================================================================== -->
     <section id="viewResults" class="hidden space-y-5 sm:space-y-6 animate-fade-up">
       <!-- Top Action Bar -->
-      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <button type="button" onclick="switchView('survey')" class="inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 text-slate-700 text-sm font-display font-medium transition select-none">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          <span>กลับไปแก้ไขคำตอบ</span>
-        </button>
-
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
-          <button type="button" onclick="exportCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-sm transition select-none">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-            <span>ดาวน์โหลด CSV (ส่งผล)</span>
+      <div class="no-print flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <button type="button" onclick="switchView('survey')" class="inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 text-slate-700 text-sm font-display font-medium transition select-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>กลับไปแก้ไขคำตอบ</span>
           </button>
-          <div class="grid grid-cols-2 sm:flex gap-2">
-            <button type="button" onclick="copySummary()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-display font-medium text-sm shadow-sm transition select-none">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-              <span>คัดลอกส่งแชต (Line)</span>
-            </button>
-            <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-300 font-display font-medium text-sm shadow-sm transition select-none">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
-              <span>พิมพ์ / PDF</span>
-            </button>
+
+          <!-- Primary Online Submit CTA -->
+          <button id="btnSubmitOnline" type="button" onclick="submitToGoogleSheet(false)" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-display font-semibold text-sm sm:text-base shadow-md hover:shadow-lg transition select-none">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <span>ส่งผลประเมินออนไลน์</span>
+          </button>
+        </div>
+
+        <!-- Secondary Backup Actions -->
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <span class="text-xs text-slate-400 font-display mr-auto hidden sm:inline">ช่องทางสำรองสำหรับเก็บหรือส่งผล:</span>
+          <button type="button" onclick="copySummary()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-display font-medium text-xs sm:text-sm shadow-xs transition select-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            <span>คัดลอกส่งแชต (Line)</span>
+          </button>
+          <button type="button" onclick="exportCSV()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 active:scale-[0.98] text-emerald-700 border border-emerald-200 font-display font-medium text-xs sm:text-sm shadow-xs transition select-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>ดาวน์โหลด CSV</span>
+          </button>
+          <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-300 font-display font-medium text-xs sm:text-sm shadow-xs transition select-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+            <span>พิมพ์ / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Submission Confirmation Status Box -->
+      <div id="submitStatusBox" class="no-print hidden rounded-2xl p-3.5 sm:p-4 bg-teal-50 border border-teal-200 text-teal-900 flex items-center justify-between gap-3 animate-fade-up">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="font-display font-bold text-sm text-teal-900">ส่งผลประเมินเข้าสู่ระบบเรียบร้อยแล้ว • ขอบคุณครับ</div>
+            <div id="submitStatusTime" class="text-xs text-teal-700 truncate">บันทึกเมื่อ —</div>
           </div>
         </div>
+        <span class="px-2.5 py-1 rounded-full bg-white text-teal-700 border border-teal-200 text-[11px] font-display font-semibold shrink-0">บันทึกแล้ว</span>
       </div>
 
       <!-- Print Header -->
@@ -440,6 +464,31 @@
     </div>
   </div>
 
+  <!-- Custom CR > 0.10 Warning Modal Before Online Submit -->
+  <div id="crWarningSubmitModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-fade-up">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-display font-bold text-base sm:text-lg text-slate-800">ค่า CR เกินเกณฑ์มาตรฐาน (&gt; 0.10)</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            ขณะนี้ค่าความสอดคล้องอยู่ที่ <strong id="modalCrValue" class="text-rose-600">0.0000</strong> แนะนำให้ลองปรับแก้ 1–3 คู่ตามคำแนะนำของ Smart Fixer เพื่อให้ผ่านเกณฑ์ก่อนส่ง หรือท่านต้องการยืนยันส่งผลตอนนี้เลย?
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button type="button" onclick="confirmSubmitAnyway()" class="px-4 py-2.5 rounded-xl text-sm font-display font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition select-none">
+          ยืนยันส่งผลเลย
+        </button>
+        <button type="button" onclick="closeCrWarningModal()" class="px-4 py-2.5 rounded-xl text-sm font-display font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition select-none">
+          กลับไปแก้ค่า CR ก่อน
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="no-print fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-50 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-display flex items-center justify-center md:justify-start gap-2">
     <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
@@ -447,6 +496,11 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. ตั้งค่าการเชื่อมต่อ GOOGLE SHEETS (นำ URL ที่ลงท้ายด้วย /exec มาวางตรงนี้)
+    // =========================================================================
+    const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzEk7ehh797q9_ak8cNNIVTm56gUjGDH08QrBhGA3JupXrudKxIY1Th0Eo9Qjx5GmUq/exec';
+
     // =========================================================================
     // 1. BESPOKE MULTI-TONE ILLUSTRATED SVG EMBLEMS (viewBox="0 0 48 48")
     // =========================================================================
@@ -652,6 +706,9 @@
       lastResult: null,
       conflictPairIndices: new Set(),
       mobileJumpOpen: false,
+      isSubmitting: false,
+      lastSubmittedFingerprint: null,
+      lastSubmittedTime: null,
     };
 
     let autoNextTimer = null;
@@ -670,6 +727,8 @@
           currentPair: state.currentPair,
           surveyMode: state.surveyMode,
           autoNext: state.autoNext,
+          lastSubmittedFingerprint: state.lastSubmittedFingerprint,
+          lastSubmittedTime: state.lastSubmittedTime,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
@@ -716,6 +775,12 @@
         }
         if (typeof data.autoNext === 'boolean') {
           state.autoNext = data.autoNext;
+        }
+        if (typeof data.lastSubmittedFingerprint === 'string') {
+          state.lastSubmittedFingerprint = data.lastSubmittedFingerprint;
+        }
+        if (typeof data.lastSubmittedTime === 'string') {
+          state.lastSubmittedTime = data.lastSubmittedTime;
         }
 
         if (hasData) {
@@ -1471,7 +1536,7 @@
       if (passed) {
         banner.className = 'rounded-3xl p-4 sm:p-6 border bg-emerald-50 border-emerald-200 text-emerald-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
         title.innerHTML = `<svg class="w-6 h-6 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>ผ่านเกณฑ์ความสอดคล้อง (CR ≤ 0.10)</span>`;
-        desc.textContent = 'คะแนนการเปรียบเทียบรายคู่ของท่านมีความสอดคล้องกันอย่างสมเหตุสมผล กรุณากดปุ่ม "ดาวน์โหลด CSV (ส่งผล)" เพื่อส่งไฟล์ผลประเมินกลับให้ทีมงานครับ';
+        desc.textContent = 'คะแนนการเปรียบเทียบรายคู่ของท่านมีความสอดคล้องกันอย่างสมเหตุสมผล กรุณากดปุ่ม "ส่งผลประเมินออนไลน์" ด้านบนเพื่อบันทึกผลเข้าระบบทันที (หรือใช้ปุ่มคัดลอกส่งแชต / ดาวน์โหลด CSV เป็นช่องทางสำรอง)';
         crEl.className = 'font-display font-bold text-base sm:text-xl text-emerald-700';
       } else {
         banner.className = 'rounded-3xl p-4 sm:p-6 border bg-rose-50 border-rose-200 text-rose-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid';
@@ -1569,6 +1634,8 @@
           `).join('')}
         </tbody>
       `;
+
+      updateSubmitUI();
     }
 
     function toggleMatrix() {
@@ -1622,16 +1689,171 @@
       state.currentPair = 0;
       state.lastResult = null;
       state.conflictPairIndices.clear();
+      state.lastSubmittedFingerprint = null;
+      state.lastSubmittedTime = null;
       clearStorage();
       document.getElementById('startCtaText').textContent = 'เริ่มประเมิน (21 คู่)';
       closeResetModal();
       updateHeaderUI();
+      updateSubmitUI();
       if (state.view === 'results') {
         switchView('survey');
       } else {
         renderSurvey();
       }
       showToast('ล้างคำตอบทั้งหมดเรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
+    // 12B. ONLINE SUBMISSION TO GOOGLE SHEETS (APPS SCRIPT WEB APP)
+    // =========================================================================
+    function getPairCodeToken(ans) {
+      if (!isPairComplete(ans)) return '1';
+      if (ans.winner === 'equal') return '1';
+      if (ans.winner === 'left') return String(ans.scale);
+      return `1/${ans.scale}`;
+    }
+
+    function getCurrentSubmissionFingerprint() {
+      const meta = getExpertMetadata();
+      const ahp21 = PAIRS.map((p) => getPairCodeToken(state.answers[p.index])).join(',');
+      return `${meta.name}|${meta.org}|${meta.expertise}|${ahp21}`;
+    }
+
+    function isCurrentSubmissionSent() {
+      return Boolean(
+        state.lastSubmittedFingerprint &&
+        state.lastSubmittedFingerprint === getCurrentSubmissionFingerprint()
+      );
+    }
+
+    function updateSubmitUI() {
+      const btn = document.getElementById('btnSubmitOnline');
+      const statusBox = document.getElementById('submitStatusBox');
+      const statusTime = document.getElementById('submitStatusTime');
+      if (!btn || !statusBox) return;
+
+      const sent = isCurrentSubmissionSent();
+
+      if (state.isSubmitting) {
+        btn.disabled = true;
+        btn.innerHTML = `
+          <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span>กำลังส่งข้อมูลเข้าระบบ...</span>
+        `;
+        statusBox.classList.add('hidden');
+      } else if (sent) {
+        btn.disabled = true;
+        btn.className = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-teal-600 opacity-85 cursor-not-allowed text-white font-display font-semibold text-sm sm:text-base shadow-sm transition select-none';
+        btn.innerHTML = `
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          <span>ส่งผลประเมินเรียบร้อยแล้ว</span>
+        `;
+        statusTime.textContent = `บันทึกเข้าระบบเมื่อ ${state.lastSubmittedTime || '-'}`;
+        statusBox.classList.remove('hidden');
+      } else {
+        btn.disabled = false;
+        btn.className = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-display font-semibold text-sm sm:text-base shadow-md hover:shadow-lg transition select-none';
+        btn.innerHTML = `
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+          <span>ส่งผลประเมินออนไลน์</span>
+        `;
+        statusBox.classList.add('hidden');
+      }
+    }
+
+    function openCrWarningModal(crVal) {
+      document.getElementById('modalCrValue').textContent = crVal.toFixed(4);
+      document.getElementById('crWarningSubmitModal').classList.remove('hidden');
+    }
+
+    function closeCrWarningModal() {
+      document.getElementById('crWarningSubmitModal').classList.add('hidden');
+    }
+
+    function confirmSubmitAnyway() {
+      closeCrWarningModal();
+      submitToGoogleSheet(true);
+    }
+
+    async function submitToGoogleSheet(forceSubmit = false) {
+      if (!state.lastResult || state.isSubmitting) return;
+
+      if (isCurrentSubmissionSent()) {
+        showToast('ท่านส่งผลประเมินชุดนี้เข้าระบบเรียบร้อยแล้วครับ');
+        return;
+      }
+
+      // ตรวจสอบว่าได้ตั้งค่า Web App URL แล้วหรือยัง
+      const url = (GOOGLE_SHEET_WEBAPP_URL || '').trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('ยังไม่ได้ตั้งค่าลิงก์ Google Sheets — กรุณาวาง URL ที่ลงท้ายด้วย /exec ในตัวแปร GOOGLE_SHEET_WEBAPP_URL');
+        return;
+      }
+
+      const res = state.lastResult;
+      if (!forceSubmit && res.cr > 0.10) {
+        openCrWarningModal(res.cr);
+        return;
+      }
+
+      const meta = getExpertMetadata();
+      const ahp21 = PAIRS.map((p) => getPairCodeToken(state.answers[p.index])).join(',');
+
+      const payload = {
+        name: meta.name,
+        org: meta.org,
+        expertise: meta.expertise,
+        lambdaMax: Number(res.lambdaMax.toFixed(6)),
+        ci: Number(res.ci.toFixed(6)),
+        cr: Number(res.cr.toFixed(6)),
+        w_forest: Number((res.weights[0] * 100).toFixed(2)),
+        w_biomass: Number((res.weights[1] * 100).toFixed(2)),
+        w_hotspot: Number((res.weights[2] * 100).toFixed(2)),
+        w_burnscar: Number((res.weights[3] * 100).toFixed(2)),
+        w_ndvi: Number((res.weights[4] * 100).toFixed(2)),
+        w_smi: Number((res.weights[5] * 100).toFixed(2)),
+        w_rusle: Number((res.weights[6] * 100).toFixed(2)),
+        ahp21,
+      };
+
+      state.isSubmitting = true;
+      updateSubmitUI();
+
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (result && result.status === 'ok') {
+          state.lastSubmittedFingerprint = getCurrentSubmissionFingerprint();
+          state.lastSubmittedTime = new Date().toLocaleString('th-TH');
+          saveToStorage();
+          showToast('ส่งผลประเมินเข้าสู่ระบบเรียบร้อยแล้ว ขอบคุณครับ');
+        } else {
+          throw new Error(result?.message || 'Unknown server error');
+        }
+      } catch (err) {
+        showToast('ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่ หรือกด "คัดลอกส่งแชต (Line)" / "ดาวน์โหลด CSV" แทนครับ');
+      } finally {
+        state.isSubmitting = false;
+        updateSubmitUI();
+      }
     }
 
     function getExpertMetadata() {
@@ -1707,13 +1929,6 @@
       showToast(`ดาวน์โหลดไฟล์ ${fileName} เรียบร้อยแล้ว`);
     }
 
-    function getPairCodeToken(ans) {
-      if (!isPairComplete(ans)) return '1';
-      if (ans.winner === 'equal') return '1';
-      if (ans.winner === 'left') return String(ans.scale);
-      return `1/${ans.scale}`;
-    }
-
     function copySummary() {
       if (!state.lastResult) return;
       const meta = getExpertMetadata();
@@ -1751,7 +1966,7 @@
         ta.setSelectionRange(0, text.length);
         try {
           document.execCommand('copy');
-          showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งใน Line/แชตได้เลย');
+          showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งในแชตได้เลย');
         } catch (e) {
           showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาดาวน์โหลด CSV แทน');
         }
@@ -1760,7 +1975,7 @@
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text)
-          .then(() => showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งใน Line/แชตได้เลย'))
+          .then(() => showToast('คัดลอกผลครบ 21 คู่แล้ว วางส่งในแชตได้เลย'))
           .catch(() => fallbackCopy());
       } else {
         fallbackCopy();
